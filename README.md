@@ -1,81 +1,178 @@
 # Cats vs Dogs: CNN Model Development and Evaluation
 
-Deep Learning assignment. Two CNNs are trained on the same data split and compared: a CNN built **from scratch** (a simple baseline and then an improved version) and a **transfer-learning** model (MobileNetV2). The best from-scratch model is also published on Hugging Face and used in a small web app.
+This project compares two convolutional neural networks for binary cat-versus-dog image classification:
 
-**Student:** Muhammad Asad Jamshad | **Instructor:** Abubakar Shabbir | **Date:** 9th Dec 2026
-**GitHub:** https://github.com/asadjamshad876/cats-vs-dogs-cnn
+- **CNN #1:** a custom network built and trained entirely from scratch.
+- **CNN #2:** transfer learning with frozen ImageNet-pretrained MobileNetV2 weights.
 
-## Quick links
-| What | Link |
-|---|---|
-| Notebook (code, outputs, explanations, theory) | [`DeepLearning_Assignment_1.ipynb`](DeepLearning_Assignment_1.ipynb) |
-| CNN 1 model on Hugging Face | *(add link after publishing: https://huggingface.co/YOUR_USERNAME/cnn1-cats-vs-dogs)* |
-| Live web app (cat / dog / neither) | *(add link after publishing: https://huggingface.co/spaces/YOUR_USERNAME/cat-dog-or-neither)* |
-| Web app source code | [`cat-dog-app/`](cat-dog-app/) |
+The complete experiment, code, visualisations, theory overview and measured outputs are in [`DeepLearning_Assignment_1.ipynb`](DeepLearning_Assignment_1.ipynb).
 
-## Project description
-Binary image classification (cat vs dog) with TensorFlow/Keras. The notebook covers data preparation, a from-scratch CNN (baseline and improved), a MobileNetV2 transfer-learning model, evaluation of all models on the same test set, and a theoretical overview of ANN, RNN, LSTM, GRU, autoencoders, GANs, and Transformers.
+**Student:** Muhammad Asad Jamshad
+
+**Instructor:** Abubakar Shabbir
+
+**Submission date:** December 9, 2026
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/asadjamshad876/cats-vs-dogs-cnn/blob/main/DeepLearning_Assignment_1.ipynb)
 
 ## Dataset
-- **Source:** Kaggle "Cat and Dog" dataset, https://www.kaggle.com/datasets/tongpython/cat-and-dog (downloaded as `Cat_vs_Dogs_Dataset.zip`).
-- **Size:** 10,028 valid images (5,011 cats, 5,017 dogs), 2 classes, balanced, so no imbalance handling was needed.
-- **Image size:** varies; all images are resized to 128x128 RGB. Pixel values are scaled to 0-1 by a `Rescaling` layer inside each from-scratch model (MobileNetV2 uses its own scaling to -1..1).
-- **Labels:** cat = 0, dog = 1 (one sigmoid output = probability of "dog").
-- **Split (stratified, seed 42):** train 7,019 / validation 1,504 / test 1,505 (70/15/15). The original train/test folders were merged first. Validation is used for early stopping and for choosing the best epoch. The test set is used only for the final evaluation of each model.
-- **Data check:** a few exact duplicate pictures exist in the data (5 of the 1,505 test images also appear in the training set). That could raise test accuracy by at most 0.33 percentage points, so it does not change the conclusions.
-- The dataset is **not** included in this repo. Download it from the link above.
 
-## Models
-| | CNN 1A (from scratch, baseline) | CNN 1B (from scratch, improved) | CNN 2 (transfer learning) |
-|---|---|---|---|
-| Architecture | 3x (Conv + ReLU + MaxPool), Flatten, Dense 128, Dropout 0.5, Sigmoid | Data augmentation, 4 blocks of 2x (Conv + BatchNorm + ReLU) + MaxPool + Dropout (32/64/128/256 filters), GlobalAvgPool, Dense 128, Dropout 0.5, Sigmoid | MobileNetV2 (ImageNet weights) + GlobalAvgPool + Dropout 0.3 + Sigmoid |
-| Pretrained weights | none | none | MobileNetV2 base (frozen) |
-| Trained layers | all | all | only the new head (1,281 weights) |
-| Parameters | 3,304,769 | 1,799,009 | 2,259,265 (1,281 trained) |
-| Loss / optimizer | Binary cross-entropy / Adam, lr 0.001 | Binary cross-entropy / Adam, cosine schedule, peak lr 0.001 with 2-epoch warm-up, L2 1e-4 | Binary cross-entropy / Adam, lr 0.001 |
-| Batch / epochs | 32 / up to 20, early stopping (patience 3, val loss) | 32 / 30, early stopping (patience 10, val accuracy) | 32 / up to 10, early stopping (patience 3, val loss) |
+- **Source:** [SchubertSlySchubert's Cats and Dogs dataset on Kaggle](https://www.kaggle.com/datasets/tongpython/cat-and-dog)
+- **Total:** 10,028 readable RGB images across two balanced classes
+- **Classes:** `cat = 0`, `dog = 1`
+- **Image input:** resized to `128 x 128 x 3`
+- **Training split:** 7,019 images
+- **Validation split:** 1,504 images
+- **Test split:** 1,505 images
 
-Why 1B improves on 1A: augmentation and a lighter classifier (GlobalAvgPool instead of Flatten) reduce memorising, BatchNorm stabilises training, deeper blocks learn richer features, and the learning-rate schedule lets the model settle.
+The original `training_set` and `test_set` folders are merged, shuffled and split into stratified train, validation and test sets using seed `42`:
 
-## Results (test set, 1,505 images)
-| Metric | CNN 1A baseline | CNN 1B improved | CNN 2 MobileNetV2 |
-|---|---|---|---|
-| Accuracy | 0.7801 | 0.9229 | 0.9834 |
-| Precision | 0.7890 | 0.9027 | 0.9764 |
-| Recall | 0.7649 | 0.9482 | 0.9907 |
-| F1 | 0.7768 | 0.9249 | 0.9835 |
-| Test errors | 331 | 116 | 25 |
-| Confusion matrix [[cat>cat, cat>dog], [dog>cat, dog>dog]] | [[598, 154], [177, 576]] | [[675, 77], [39, 714]] | [[734, 18], [7, 746]] |
-| Training time (T4) | 2.0 min | 12.3 min | 0.9 min |
-| Inference time, whole test set | 3.1 s | 1.2 s | 7.0 s |
+| Split | Images | Cats | Dogs |
+|---|---:|---:|---:|
+| Train | 7,019 | 3,507 | 3,512 |
+| Validation | 1,504 | 753 | 751 |
+| Test | 1,505 | 752 | 753 |
 
-Notes: the baseline numbers come from the first run (an earlier split of the same 10,028 images, same sizes); everything else was measured on the split described above. Inference times depend on the measurement method (the first call on a GPU is slow) and on loading overhead, so compare them only roughly. GPU training is not perfectly repeatable: a second CNN 2 run gave 0.9814 instead of 0.9834.
+Pixel values remain `0-255` in the in-memory arrays. CNN #1 includes an internal `Rescaling(1/255)` layer, while CNN #2 uses `Rescaling(1/127.5, offset=-1)` for MobileNetV2's `[-1, 1]` input range.
 
-**Interpretation.** The baseline overfits: training accuracy keeps rising while validation loss starts to increase after about epoch 5. The improved CNN 1B reduces this clearly (train and validation accuracy are close) and gains about 14 points of accuracy without any pretrained weights, but it needs the longest training. CNN 2 is the most accurate, makes about 4 times fewer mistakes than CNN 1B, and trains fastest because only a small head is trained; the price is dependence on weights pretrained on ImageNet. CNN 1B mistakes are mostly cats predicted as dogs (77 vs 39), often dark cats, cluttered or dim scenes and pictures with several animals.
+The test set contains five exact duplicate images that also appear in training. This is at most a `0.33` percentage-point influence on test accuracy and does not change the comparison conclusion.
 
-## Web app and Hugging Face
-- `cat-dog-app/` contains a FastAPI backend and a Streamlit page: upload a photo and get **cat**, **dog** or **neither**.
-- Method: an ImageNet-pretrained MobileNetV2 first checks "is this a cat or a dog at all?"; only then does CNN 1B (from scratch) decide cat vs dog. A single sigmoid model cannot say "neither" reliably, so this two-stage design is used. The trade-offs and measured limits are in `cat-dog-app/README.md`: about 6% of real cat/dog photos are wrongly called "neither", and the check is not validated on real photos of other animals.
-- Model on Hugging Face: *(link, see Quick links)*. Web app on Hugging Face Spaces: *(link, see Quick links)*.
+## Preprocessing
 
-## Environment (Google Colab, T4 GPU)
-Python 3.13.16, TensorFlow 2.21.0, NumPy 2.4.6, scikit-learn 1.6.1, Matplotlib 3.10.0 (the notebook prints the exact versions in section 1).
+- Resize every image to `128 x 128`.
+- Preserve RGB channels.
+- Create a stratified `70 / 15 / 15` split with seed `42`.
+- Use validation data for early stopping and the best epoch.
+- Use the test set only for final evaluation.
+- Apply data augmentation only to CNN #1 during training:
+  horizontal flip, rotation, zoom, translation, contrast and brightness.
+
+## CNN #1: From-scratch network
+
+CNN #1 uses:
+
+- Four convolutional blocks with 32, 64, 128 and 256 filters
+- Two `3 x 3` convolutions per block
+- Batch normalisation and ReLU after convolutions
+- Max pooling after each block
+- Global average pooling instead of flattening
+- A 128-unit dense head with `Dropout(0.5)`
+- One sigmoid output for dog probability
+- Binary cross-entropy with label smoothing `0.1`
+- AdamW with decoupled weight decay `0.02`
+- Cosine learning-rate decay with a 3-epoch warm-up
+- Batch size `32`, up to `60` epochs
+- Early stopping on validation accuracy with patience `15`
+
+The model has 1,799,009 total parameters, of which 1,796,577 are trainable.
+
+## CNN #2: MobileNetV2 transfer learning
+
+CNN #2 uses MobileNetV2 pretrained on ImageNet as a frozen feature extractor:
+
+- Pretrained MobileNetV2 weights are frozen.
+- Only the new head is trained:
+  global average pooling, `Dropout(0.3)` and a sigmoid dense output.
+- The trained head contains 1,281 parameters.
+- The complete model has 2,259,265 parameters.
+- Binary cross-entropy with Adam and learning rate `0.001`
+- Batch size `32`, up to `10` epochs
+- Early stopping on validation loss with patience `3`
+
+CNN #1 learns image features from scratch from 7,019 training images. CNN #2 reuses features learned from ImageNet and only trains how to combine those features for cat-versus-dog classification.
+
+## Test results
+
+| Metric | CNN #1: From scratch | CNN #2: MobileNetV2 |
+|---|---:|---:|
+| Test accuracy | 95.35% | 97.94% |
+| Precision | 95.47% | 97.75% |
+| Recall | 95.22% | 98.14% |
+| F1 score | 95.35% | 97.95% |
+| Test errors | 70 / 1,505 | 31 / 1,505 |
+| Training time | 24.5 min | 1.2 min |
+| Inference time | 1.2 s | 0.7 s |
+| Epochs run | 60 | 9 |
+| Best epoch | 54 | 4 |
+
+### Confusion matrices
+
+Rows represent actual classes and columns represent predicted classes:
+
+|  | Predicted cat | Predicted dog |
+|---|---:|---:|
+| CNN #1 actual cat | 718 | 34 |
+| CNN #1 actual dog | 36 | 717 |
+| CNN #2 actual cat | 735 | 17 |
+| CNN #2 actual dog | 14 | 739 |
+
+CNN #2 makes 39 fewer errors than CNN #1. Across both models, nine test images are misclassified by both, 61 are errors only for CNN #1, and 22 are errors only for CNN #2.
+
+## Interpretation
+
+- **CNN #1 generalisation:** the clean train-versus-test accuracy gap is `0.0276`, indicating a modest degree of overfitting.
+- **CNN #2 generalisation:** the clean train-versus-test accuracy gap is `0.0082`, indicating better generalisation.
+- **Accuracy:** transfer learning produced the stronger test accuracy and F1 score.
+- **Error balance:** CNN #1 makes 34 cat-as-dog errors and 36 dog-as-cat errors. CNN #2 makes 17 cat-as-dog errors and 14 dog-as-cat errors.
+- **Training cost:** CNN #1 runs for many more epochs and takes substantially longer; CNN #2 trains quickly because only 1,281 weights are updated.
+- **Model trade-off:** CNN #2 has more total parameters and depends on external ImageNet weights, while CNN #1 learns all features from the supplied dataset.
+- **Limitations:** these results represent one run and one split. GPU training is not perfectly repeatable, a few images are duplicated across splits, and all images are reduced to `128 x 128`.
+
+## Notebook content
+
+The notebook includes:
+
+1. Environment and package setup
+2. Dataset loading and balance analysis
+3. Image preprocessing and stratified splitting
+4. Shared evaluation helpers
+5. CNN #1 training and evaluation
+6. CNN #2 MobileNetV2 training and evaluation
+7. Side-by-side model comparison
+8. Overfitting, precision, recall and interpretability discussion
+9. Saved-model export
+10. ANNs, RNNs, LSTMs, GRUs, autoencoders, GANs and transformers
+
+## Environment
+
+The recorded environment is:
+
+- Python `3.13.18`
+- TensorFlow `2.21.0`
+- NumPy `2.4.6`
+- Pandas `2.2.3`
+- scikit-learn `1.6.1`
+- Matplotlib `3.10.0`
 
 ## How to run
-1. Download the dataset from the Kaggle link, unzip it, and put the folder `Cat_vs_Dogs_Dataset` (with `training_set` and `test_set`) in Google Drive at `MyDrive/Deep_Learning_Assignment/`. To use another location, change `DRIVE_DIR` in the dataset cell of the notebook.
-2. Open `DeepLearning_Assignment_1.ipynb` in Google Colab and set the runtime to **T4 GPU**.
-3. Run all cells from top to bottom (Runtime -> Run all). It takes about 20 minutes and saves `cnn1_improved.keras` and `results.json`.
-4. To run the web app on your computer, see `cat-dog-app/README.md`.
 
-## Files
-- `DeepLearning_Assignment_1.ipynb`: full notebook with outputs and explanations
-- `cat-dog-app/`: Streamlit + FastAPI web app, tests, Hugging Face model card
-- `README.md`: this file
+1. Open the notebook in Google Colab.
+2. Set the runtime to **T4 GPU**.
+3. Upload or mount the dataset in Google Drive.
+4. Set `DRIVE_DIR` in the dataset cell if the folder is stored somewhere other than:
+
+   ```text
+   /content/drive/MyDrive/Deep_Learning_Assignment/Cat_vs_Dogs_Dataset
+   ```
+
+5. Run all notebook cells with `Runtime -> Run all`.
+6. The notebook saves:
+
+   ```text
+   cat_dog_cnn_model.keras
+   cat_dog_cnn_mobilenetv2.keras
+   results.json
+   ```
+
+When running in Colab, these files are copied to the same `Deep_Learning_Assignment` Google Drive folder. Download them from the notebook or Drive if needed.
 
 ## References
-- Kaggle dataset: https://www.kaggle.com/datasets/tongpython/cat-and-dog
+
+- SchubertSlySchubert, "Cats vs Dogs: Cats and Dogs dataset to train a DL model", Kaggle.
 - Sandler et al., "MobileNetV2: Inverted Residuals and Linear Bottlenecks", CVPR 2018.
-- Ioffe and Szegedy, "Batch Normalization", 2015; Srivastava et al., "Dropout", 2014; Kingma and Ba, "Adam", 2015.
-- TensorFlow/Keras documentation: https://www.tensorflow.org/
-- scikit-learn documentation: https://scikit-learn.org/
-- Code was written with help from an AI assistant (Claude by Anthropic); I ran it, checked the results and wrote the discussion myself. *(keep or edit so this is true and allowed by your program's rules)*
+- Ioffe and Szegedy, "Batch Normalization", 2015.
+- Srivastava et al., "Dropout: A Simple Way to Prevent Neural Networks from Overfitting", 2014.
+- Kingma and Ba, "Adam", 2015.
+- Loshchilov and Hutter, "Decoupled Weight Decay Regularization", 2019.
+- Szegedy et al., "Rethinking the Inception Architecture for Computer Vision", 2016.
+- TensorFlow/Keras and scikit-learn documentation.
