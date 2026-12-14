@@ -11,7 +11,7 @@ The complete experiment, code, visualisations, theory overview and measured outp
 
 **Instructor:** Abubakar Shabbir
 
-**Submission date:** December 9, 2026
+**Submission date:** December 10, 2026
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/asadjamshad876/cats-vs-dogs-cnn/blob/main/DeepLearning_Assignment_1.ipynb)
 
@@ -129,7 +129,7 @@ The notebook includes:
 5. CNN #1 training and evaluation
 6. CNN #2 MobileNetV2 training and evaluation
 7. Side-by-side model comparison
-8. Overfitting, precision, recall and interpretability discussion
+8. Overfitting, precision, recall, and interpretability discussion
 9. Saved-model export
 10. ANNs, RNNs, LSTMs, GRUs, autoencoders, GANs and transformers
 
@@ -164,7 +164,7 @@ The recorded environment is:
    results.json
    ```
 
-When running in Colab, these files are copied to the same `Deep_Learning_Assignment` Google Drive folder. Download them from the notebook or Drive if needed.
+When running in Colab, these files are copied to the same `Deep_Learning_Assignment` folder in Google Drive. Download them from the notebook or Drive if needed.
 
 ## References
 
